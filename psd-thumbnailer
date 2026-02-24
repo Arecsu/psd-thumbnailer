@@ -1,0 +1,47 @@
+#!/bin/bash
+# PSD/PSB thumbnailer for GNOME
+# Uses ImageMagick for local files and small remote files,
+# falls back to exiftool for large remote files.
+
+INPUT="$1"
+OUTPUT="$2"
+SIZE="${3:-256}"
+
+REMOTE_SIZE_LIMIT=$((300 * 1024 * 1024))  # 300 MB
+
+NETWORK_FS_TYPES="cifs|nfs|nfs4|smbfs|fuse.sshfs|fuse.rclone"
+
+is_remote() {
+    local fstype
+    fstype=$(df -T "$1" 2>/dev/null | tail -1 | awk '{print $2}')
+    [[ "$fstype" =~ ^($NETWORK_FS_TYPES)$ ]]
+}
+
+use_imagemagick() {
+    magick "${INPUT}[0]" -thumbnail "${SIZE}x${SIZE}" "png:${OUTPUT}"
+}
+
+use_exiftool() {
+    local tmp
+    tmp=$(mktemp /tmp/psd-thumb-XXXXXX.jpg)
+    exiftool -b -PhotoshopThumbnail "$INPUT" > "$tmp" 2>/dev/null
+    if [ -s "$tmp" ]; then
+        magick "$tmp" -thumbnail "${SIZE}x${SIZE}" "png:${OUTPUT}"
+        rm -f "$tmp"
+    else
+        rm -f "$tmp"
+        # No embedded thumbnail, fall back to ImageMagick
+        use_imagemagick
+    fi
+}
+
+if is_remote "$INPUT"; then
+    filesize=$(stat -c%s "$INPUT" 2>/dev/null || echo 0)
+    if [ "$filesize" -le "$REMOTE_SIZE_LIMIT" ]; then
+        use_imagemagick
+    else
+        use_exiftool
+    fi
+else
+    use_imagemagick
+fi
