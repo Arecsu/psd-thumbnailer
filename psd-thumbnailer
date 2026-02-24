@@ -7,7 +7,8 @@ INPUT="$1"
 OUTPUT="$2"
 SIZE="${3:-256}"
 
-REMOTE_SIZE_LIMIT=$((300 * 1024 * 1024))  # 300 MB
+REMOTE_SIZE_LIMIT=$((300 * 1024 * 1024))   # 300 MB
+LOCAL_SIZE_LIMIT=$((2500 * 1024 * 1024))   # 2.5 GB
 
 NETWORK_FS_TYPES="cifs|nfs|nfs4|smbfs|fuse.sshfs|fuse.rclone"
 
@@ -43,5 +44,10 @@ if is_remote "$INPUT"; then
         use_exiftool
     fi
 else
-    use_imagemagick
+    filesize=$(stat -c%s "$INPUT" 2>/dev/null || echo 0)
+    if [ "$filesize" -le "$LOCAL_SIZE_LIMIT" ]; then
+        use_imagemagick
+    else
+        use_exiftool
+    fi
 fi

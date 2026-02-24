@@ -4,11 +4,12 @@ GNOME thumbnailer for PSD/PSB files, with smart fallback for large files over ne
 
 ## How it works
 
-- **Local files**: uses ImageMagick to render a full-quality thumbnail from the image data
-- **Remote files < 300 MB**: same as local, uses ImageMagick
-- **Remote files > 300 MB**: extracts the embedded Photoshop thumbnail via exiftool (instant, but limited to ~160px source)
+Uses **ImageMagick** to render a full-quality thumbnail, falling back to **exiftool** (extracting the embedded ~160px Photoshop preview) for large files where reading the full image data would be too slow:
 
-Network mounts are detected automatically (CIFS/SMB, NFS, SSHFS, rclone).
+- **Local**: ImageMagick up to 2.5 GB, exiftool above
+- **Remote**: ImageMagick up to 300 MB, exiftool above
+
+Network mounts (CIFS/SMB, NFS, SSHFS, rclone) are detected automatically.
 
 ## Dependencies
 
